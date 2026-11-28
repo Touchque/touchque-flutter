@@ -1,0 +1,134 @@
+name: test
+
+# The Dart layer on the latest stable Flutter and on the oldest supported one (3.44),
+# and the example app built for Android and for the iOS simulator. The app builds
+# use the released native SDKs (touchque-ios from GitHub, com.touchque:touchque-android
+# from Maven Central): until the versions this plugin names are released, those
+# builds are skipped with a notice.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dart:
+    name: Dart (Flutter stable)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version
+      # Also resolves example/.
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze lib test
+      # The example keeps package:flutter/material.dart so that it builds from Flutter 3.44 on;
+      # its import is marked for the Flutter versions that deprecate it.
+      - run: flutter analyze
+        working-directory: example
+      - run: flutter test --test-randomize-ordering-seed random
+      - run: flutter pub publish --dry-run
+
+  minimum:
+    name: Dart (Flutter 3.44)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: 3.44.x
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get --no-example
+      - run: flutter analyze lib test
+      - run: flutter test
+
+  android:
+    name: Android example
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Native SDK released
+        id: native
+        run: |
+          version="$(sed -n 's/.*"com\.touchque:touchque-android:\([^"]*\)".*/\1/p' android/build.gradle.kts)"
+          if curl -sfI "https://repo1.maven.org/maven2/com/touchque/touchque-android/$version/touchque-android-$version.pom" > /dev/null; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::com.touchque:touchque-android:$version is not on Maven Central yet: the Android example build is skipped"
+          fi
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        if: steps.native.outputs.released == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        if: steps.native.outputs.released == 'true'
+        with:
+          channel: stable
+          cache: true
+      - run: flutter build apk --debug
+        if: steps.native.outputs.released == 'true'
+        working-directory: example
+
+  ios:
+    name: iOS example (${{ matrix.route }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [swift-package-manager, cocoapods]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Native SDK released
+        id: native
+        run: |
+          version="$(sed -n 's/.*upToNextMinor(from: "\([^"]*\)").*/\1/p' ios/touchque_flutter/Package.swift)"
+          if GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code --tags https://github.com/Touchque/touchque-ios.git "refs/tags/$version" > /dev/null; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::touchque-ios has no tag $version yet: the iOS example build is skipped"
+          fi
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        if: steps.native.outputs.released == 'true'
+        with:
+          channel: stable
+          cache: true
+      - name: Use CocoaPods instead of Swift Package Manager
+        if: steps.native.outputs.released == 'true' && matrix.route == 'cocoapods'
+        run: echo "FLUTTER_SWIFT_PACKAGE_MANAGER=false" >> "$GITHUB_ENV"
+      - run: flutter pub get
+        if: steps.native.outputs.released == 'true'
+        working-directory: example
+      - name: Add the Touchque pod to the Podfile Flutter generated
+        if: steps.native.outputs.released == 'true' && matrix.route == 'cocoapods'
+        working-directory: example/ios
+        shell: ruby {0}
+        env:
+          TOUCHQUE_IOS_TAG: ${{ steps.native.outputs.version }}
+        run: |
+          podfile = File.read('Podfile')
+          line = "  pod 'Touchque', :git => 'https://github.com/Touchque/touchque-ios.git', :tag => '#{ENV.fetch('TOUCHQUE_IOS_TAG')}'\n"
+          updated = podfile.sub(/^(\s*flutter_install_all_ios_pods.*\n)/) { "#{$1}#{line}" }
+          abort('No flutter_install_all_ios_pods line in ios/Podfile') if updated == podfile
+          File.write('Podfile', updated)
+      - run: flutter build ios --simulator --debug
+        if: steps.native.outputs.released == 'true'
+        working-directory: example

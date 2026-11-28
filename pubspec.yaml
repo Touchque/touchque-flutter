@@ -1,0 +1,35 @@
+name: touchque_flutter
+description: "Touchque Mobile SDK for Flutter: your own app approves sign-ins and payments with end-to-end encrypted, hardware-signed approvals and drop-in native screens."
+version: 1.0.0
+homepage: https://touchque.com
+repository: https://github.com/Touchque/touchque-flutter
+issue_tracker: https://github.com/Touchque/touchque-flutter/issues
+documentation: https://support.touchque.com/docs
+topics:
+  - authentication
+  - mfa
+  - security
+  - biometrics
+  - push-notifications
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.touchque.flutter
+        pluginClass: TouchquePlugin
+      ios:
+        pluginClass: TouchquePlugin

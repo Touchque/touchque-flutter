@@ -1,0 +1,50 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# Local settings and secrets: signing keys, push keys and Firebase app configs
+.env*
+local.properties
+key.properties
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# IDE
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+xcuserdata/
+*.xcuserstate
+
+# Flutter/Dart/Pub related
+# Libraries should not include pubspec.lock, per https://dart.dev/guides/libraries/private-files#pubspeclock.
+/pubspec.lock
+**/doc/api/
+.dart_tool/
+.flutter-plugins-dependencies
+/coverage/
+
+# Build outputs
+build/
+.gradle/
+.kotlin/
+.cxx/
+DerivedData/
+Pods/
