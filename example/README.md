@@ -28,7 +28,7 @@ A shop app that is its customers' approver. It shows the whole flow of the
 ## Before you start
 
 - A separate Touchque test workspace with the Mobile SDK enabled (Touchque
-  dashboard: Customer products → Mobile SDK), and an API key of that workspace with its
+  dashboard: the Mobile SDK page), and an API key of that workspace with its
   secret (2FA API → API keys).
 - If the workspace limits which apps may enroll, add the example's ids: iOS
   `<your team id>.com.touchque.touchqueExample` (or the bundle identifier you

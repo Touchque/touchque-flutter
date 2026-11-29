@@ -87,8 +87,8 @@ The native SDK comes from https://github.com/Touchque/touchque-ios:
 ## Enable the Mobile SDK
 
 The Mobile SDK must be enabled for the Touchque workspace your backend's API
-key belongs to. The setup steps are in the Touchque dashboard under
-**Customer products → Mobile SDK**. If it is not available for your organization, ask
+key belongs to. The setup steps are in the Touchque dashboard on its
+**Mobile SDK** page. If it is not available for your organization, ask
 Touchque at https://support.touchque.com.
 
 Until it is enabled, Touchque answers 403 with
